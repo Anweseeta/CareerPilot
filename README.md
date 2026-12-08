@@ -23,7 +23,7 @@
 
 **An intelligent career guidance platform powered by specialized AI agents, conditional workflows, deterministic analytics and large language models.**
 
-[Live Application](YOUR_STREAMLIT_URL) • [Features](#-key-features) • [Architecture](#-system-architecture) • [Installation](#-installation-and-setup)
+[Live Application](https://careerpilot-aiii.streamlit.app/) • [Features](#-key-features) • [Architecture](#-system-architecture) • [Installation](#-installation-and-setup)
 
 </div>
 
