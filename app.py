@@ -2,7 +2,6 @@ import hashlib
 import io
 import json
 import os
-import traceback
 
 import streamlit as st
 from dotenv import load_dotenv
@@ -107,7 +106,7 @@ def execute(mode: str, question: str = "", jd: str | None = None):
                 model=model.strip(),
                 temperature=0.2,
                 max_tokens=1000,
-                max_retries=2,
+                max_retries=1,
                 timeout=60,
             )
 
@@ -261,7 +260,7 @@ def render_report(report: dict):
     if st.button("Save analysis to history"):
         try:
             history("save", export) if local_history else st.session_state.setdefault("private_reports", []).append(export)
-            st.success("Analysis saved locally. Saved advice may contain personal details.")
+            st.success("Analysis saved to local database." if local_history else "Analysis saved to this session only.")
         except Exception as exc:
             st.error(f"Could not save analysis: {type(exc).__name__}: {exc}")
 
@@ -337,23 +336,33 @@ elif page == "Roadmap & projects":
 
 elif page == "Career chat":
     st.subheader("Career companion")
+    st.caption("Ask about careers, skills, projects and interviews. A resume is optional.")
     messages = st.session_state.setdefault("chat_messages", [])
-    for message in messages:
-        with st.chat_message(message["role"]):
-            st.markdown(message["content"])
-    if question := st.chat_input("Ask about your career"):
-        if not st.session_state.get("resume", "").strip():
-            st.warning("Add your resume in Overview first.")
-        else:
-            context = "\n".join(m["role"] + ": " + m["content"] for m in messages[-4:])[-1500:]
-            result = execute("chat", context + "\nCurrent question: " + question)
-            if result:
-                messages.extend([{"role":"user", "content":question}, {"role":"assistant", "content":result["outputs"]["chat"]["advice"]}])
-                st.session_state.last = result
-                st.rerun()
     if st.button("Clear conversation"):
         st.session_state.chat_messages = []
         st.rerun()
+    for message in messages:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+    if question := st.chat_input("Ask about your career", max_chars=1500):
+        context = "\n".join(m["role"] + ": " + m["content"] for m in messages[-4:])[-450:]
+        prompt = "Recent conversation:\n" + context + "\nLatest user question:\n" + question
+        with st.chat_message("user"):
+            st.markdown(question)
+        with st.chat_message("assistant"):
+            result = execute("chat", prompt)
+            if result:
+                st.session_state.last = result
+                item = result.get("outputs", {}).get("chat", {})
+                data = item.get("data", {})
+                answer = item.get("advice", "")
+                if data.get("generation_failed") or not answer.strip():
+                    st.warning(answer or "No answer received. Try again.")
+                else:
+                    st.markdown(answer)
+                    messages.extend([{"role": "user", "content": question},
+                                     {"role": "assistant", "content": answer}])
+                    del messages[:-40]
 elif page in ["Job matching", "Mock interview", "Application assistant"]:
     mode_by_page = {
         "Job matching": "job_match",
@@ -394,7 +403,7 @@ elif page in ["Job matching", "Mock interview", "Application assistant"]:
 elif page == "Agent monitor":
     st.subheader("Agent workflow")
     st.graphviz_chart(
-        "digraph { graph [bgcolor="#10131e"]; node [style=filled, fillcolor="#26213e", fontcolor=white, color="#a78bfa"]; edge [color="#a78bfa"]; supervisor -> {resume career skill_gap roadmap project ats job_match interview application chat review}; review -> supervisor; supervisor -> end; }"
+        'digraph { graph [bgcolor="#10131e"]; node [style=filled, fillcolor="#26213e", fontcolor=white, color="#a78bfa"]; edge [color="#a78bfa"]; supervisor -> {resume career skill_gap roadmap project ats job_match interview application chat review}; review -> supervisor; supervisor -> end; }'
     )
     st.caption("Architecture overview. The actual execution log appears after an agent run.")
     last_result = st.session_state.get("last") or {}
