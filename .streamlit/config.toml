@@ -1,0 +1,8 @@
+[theme]
+base="dark"
+primaryColor="#a78bfa"
+backgroundColor="#0d111c"
+secondaryBackgroundColor="#171d2c"
+textColor="#e8eaf2"
+[server]
+maxUploadSize=10

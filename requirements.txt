@@ -1,0 +1,7 @@
+streamlit>=1.40,<2
+langgraph>=0.2,<2
+langchain-groq>=0.2,<2
+python-dotenv>=1.0,<2
+pypdf>=5,<7
+plotly>=5,<7
+pytest>=8,<10
